@@ -35,7 +35,7 @@ public class RestResponseExceptionHandler {
     @ResponseStatus(CONFLICT)
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ExceptionResponse handleDataIntegrity(DataIntegrityViolationException e) {
-        return new ExceptionResponse("Operation violates data integrity (e.g. the resource is still referenced by rentals)",
+        return new ExceptionResponse("Operation violates data integrity (e.g. the resource is still referenced by rentals, or the rental overlaps another one)",
                 System.currentTimeMillis());
     }
 
