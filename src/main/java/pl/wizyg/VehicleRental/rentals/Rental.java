@@ -6,8 +6,8 @@ import org.springframework.format.annotation.DateTimeFormat;
 import pl.wizyg.VehicleRental.customers.Customer;
 import pl.wizyg.VehicleRental.vehicles.Vehicle;
 
-import javax.persistence.*;
-import javax.validation.constraints.NotNull;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 
 import static java.time.temporal.ChronoUnit.DAYS;
@@ -28,6 +28,7 @@ public class Rental {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate startDate;
 
+    @NotNull
     @Column(name = "end_date")
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate endDate;
@@ -35,11 +36,11 @@ public class Rental {
     @Column(name = "with_transport")
     private Boolean withTransport;
 
-    @OneToOne
+    @ManyToOne
     @JoinColumn(name = "customer_id")
     private Customer customer;
 
-    @OneToOne
+    @ManyToOne
     @JoinColumn(name = "vehicle_id")
     private Vehicle vehicle;
 
@@ -60,11 +61,7 @@ public class Rental {
     }
 
     public int getTransportCost() {
-        int transportCost = 0;
-
-        if (withTransport)
-            transportCost = vehicle.getTransportCost();
-        return transportCost;
+        return Boolean.TRUE.equals(withTransport) ? vehicle.getTransportCost() : 0;
     }
 
     public int getRentalCost() {

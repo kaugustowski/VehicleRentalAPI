@@ -32,5 +32,5 @@ public interface RentalService {
 
     void deleteRental(int rentalId) throws RentalNotFoundException;
 
-    Rental updateRental(int rentalId, RentalDTO rentalDTO) throws CustomerNotFoundException, VehicleNotFoundException, RentalNotFoundException;
+    Rental updateRental(int rentalId, RentalDTO rentalDTO) throws CustomerNotFoundException, VehicleNotFoundException, RentalNotFoundException, RentalsOverlapException;
 }

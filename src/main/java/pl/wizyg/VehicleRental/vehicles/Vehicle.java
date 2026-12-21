@@ -4,12 +4,13 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import lombok.Data;
 import pl.wizyg.VehicleRental.vehicles.industrial.Excavator;
+import pl.wizyg.VehicleRental.vehicles.industrial.ReachStacker;
 import pl.wizyg.VehicleRental.vehicles.industrial.RoadRoller;
 import pl.wizyg.VehicleRental.vehicles.industrial.TipperTruck;
 import pl.wizyg.VehicleRental.vehicles.road.Car;
 import pl.wizyg.VehicleRental.vehicles.road.Motorcycle;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 @Entity
 @Data
@@ -22,13 +23,15 @@ import javax.persistence.*;
         @JsonSubTypes.Type(value = Motorcycle.class, name = "motorcycle"),
         @JsonSubTypes.Type(value = TipperTruck.class, name = "tipperTruck"),
         @JsonSubTypes.Type(value = Excavator.class, name = "excavator"),
-        @JsonSubTypes.Type(value = RoadRoller.class, name = "roadRoller")
+        @JsonSubTypes.Type(value = RoadRoller.class, name = "roadRoller"),
+        @JsonSubTypes.Type(value = ReachStacker.class, name = "reachStacker")
 })
 public abstract class Vehicle {
 
     @Id
     @Column(name = "id")
-    @GeneratedValue(strategy = GenerationType.SEQUENCE)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "shared_id_seq")
+    @SequenceGenerator(name = "shared_id_seq", sequenceName = "hibernate_sequence", allocationSize = 1)
     private Integer id;
     @Column(name = "make")
     private String make;

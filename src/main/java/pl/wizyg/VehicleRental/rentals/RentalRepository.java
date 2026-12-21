@@ -2,7 +2,6 @@ package pl.wizyg.VehicleRental.rentals;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import javax.validation.constraints.NotNull;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -31,7 +30,11 @@ public interface RentalRepository extends JpaRepository<Rental, Integer> {
 
     List<Rental> findByCustomer_IdAndEndDateBefore(Integer customerId, LocalDate endDate);
 
-    List<Rental> findAllByVehicle_IdAndStartDateBeforeAndEndDateAfter(Integer vehicle_id, @NotNull LocalDate startDate, LocalDate endDate);
+    /**
+     * Rentals of the vehicle whose (inclusive) date range intersects [startDate, endDate].
+     * Parameters: the vehicle id, the END of the new range and the START of the new range.
+     */
+    List<Rental> findAllByVehicle_IdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(Integer vehicleId, LocalDate endDate, LocalDate startDate);
 
     List<Rental> findByCustomer_IdAndStartDateAfterAndStartDateBeforeAndEndDateAfterAndEndDateBefore(Integer customerId,
                                                                                                      LocalDate startDateAfter,

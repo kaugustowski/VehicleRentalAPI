@@ -3,8 +3,8 @@ package pl.wizyg.VehicleRental.vehicles.industrial;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-import javax.persistence.Entity;
-import javax.persistence.Table;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity

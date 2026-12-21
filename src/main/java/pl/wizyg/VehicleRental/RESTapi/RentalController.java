@@ -49,7 +49,7 @@ public class RentalController {
     }
 
     @GetMapping("/vehicles/{vehicleId}")
-    public List<Rental> getCustomerRentalsByEmail(@PathVariable int vehicleId) {
+    public List<Rental> getVehicleRentals(@PathVariable int vehicleId) {
         return rentalService.getVehicleRentals(vehicleId);
     }
 
@@ -80,7 +80,7 @@ public class RentalController {
     }
 
     @PatchMapping(value = "/{rentalId}", produces = {MediaType.APPLICATION_JSON_VALUE})
-    public EntityModel<Rental> updateRental(@PathVariable int rentalId, @RequestBody RentalDTO rentalDTO) throws CustomerNotFoundException, VehicleNotFoundException, RentalNotFoundException {
+    public EntityModel<Rental> updateRental(@PathVariable int rentalId, @RequestBody RentalDTO rentalDTO) throws CustomerNotFoundException, VehicleNotFoundException, RentalNotFoundException, RentalsOverlapException {
         Rental rental = rentalService.updateRental(rentalId, rentalDTO);
         return EntityModel.of(rental,
                 linkTo(methodOn(RentalController.class).getRental(rental.getId())).withSelfRel());

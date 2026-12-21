@@ -3,6 +3,8 @@ package pl.wizyg.VehicleRental.RESTapi;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+
+import jakarta.validation.Valid;
 import pl.wizyg.VehicleRental.vehicles.Vehicle;
 import pl.wizyg.VehicleRental.vehicles.VehicleNotFoundException;
 import pl.wizyg.VehicleRental.vehicles.VehicleService;
@@ -60,14 +62,14 @@ public class VehicleController {
     }
 
     @PostMapping(produces = {MediaType.APPLICATION_JSON_VALUE})
-    public EntityModel<Vehicle> addVehicle(@RequestBody Vehicle newVehicle) throws VehicleNotFoundException {
+    public EntityModel<Vehicle> addVehicle(@Valid @RequestBody Vehicle newVehicle) throws VehicleNotFoundException {
         Vehicle vehicle = vehicleService.addVehicle(newVehicle);
         return EntityModel.of(vehicle,
                 linkTo(methodOn(VehicleController.class).getVehicle(vehicle.getId())).withSelfRel());
     }
 
     @PatchMapping(value = "/{vehicleId}", produces = {MediaType.APPLICATION_JSON_VALUE})
-    public EntityModel<Vehicle> updateVehicle(@RequestBody Vehicle newVehicle, @PathVariable int vehicleId) throws VehicleNotFoundException {
+    public EntityModel<Vehicle> updateVehicle(@Valid @RequestBody Vehicle newVehicle, @PathVariable int vehicleId) throws VehicleNotFoundException {
         Vehicle vehicle = vehicleService.updateVehicle(vehicleId, newVehicle);
         return EntityModel.of(vehicle,
                 linkTo(methodOn(VehicleController.class).getVehicle(vehicle.getId())).withSelfRel());
