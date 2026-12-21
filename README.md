@@ -29,4 +29,5 @@ An existing non-empty database is adopted as version 1 (`baseline-on-migrate`); 
 overlapping rentals - fix that data first. Add schema changes as new `V<n>__description.sql` files; never edit applied ones.
 
 ## Tests
+GitHub Actions (`.github/workflows/ci.yml`) runs them on every push and pull request against a Postgres service container.
 `./gradlew test` - `VehicleRentalApplicationTests` starts the full context and needs the database from `docker compose`.

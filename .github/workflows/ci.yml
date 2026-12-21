@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: vehiclerental
+          POSTGRES_USER: vehiclerental
+          POSTGRES_PASSWORD: vehiclerental
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vehiclerental -d vehiclerental"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      POSTGRESQL_URL: jdbc:postgresql://localhost:5432/vehiclerental
+      POSTGRESQL_USER: vehiclerental
+      POSTGRESQL_PASS: vehiclerental
+      VEHICLE_RENTAL_AUTH_TOKEN: ci-token
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Run tests
+        run: ./gradlew test --no-daemon
+
+      - name: Upload test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: build/reports/tests/test
