@@ -1,7 +1,7 @@
 package pl.wizyg.VehicleRental.rentals;
 
-import javax.validation.ConstraintValidator;
-import javax.validation.ConstraintValidatorContext;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
 
 public class RentalValidator implements ConstraintValidator<ValidRentalDates, Rental> {
 
@@ -12,8 +12,8 @@ public class RentalValidator implements ConstraintValidator<ValidRentalDates, Re
 
     @Override
     public boolean isValid(Rental value, ConstraintValidatorContext context) {
-        if (value == null) {
-            return true;
+        if (value == null || value.getStartDate() == null || value.getEndDate() == null) {
+            return true; // missing dates are reported by @NotNull
         }
         return !value.getEndDate().isBefore(value.getStartDate());
     }

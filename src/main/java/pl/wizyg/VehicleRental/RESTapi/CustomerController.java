@@ -3,6 +3,8 @@ package pl.wizyg.VehicleRental.RESTapi;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+
+import jakarta.validation.Valid;
 import pl.wizyg.VehicleRental.customers.Customer;
 import pl.wizyg.VehicleRental.customers.CustomerNotFoundException;
 import pl.wizyg.VehicleRental.customers.CustomerService;
@@ -32,7 +34,7 @@ public class CustomerController {
 
     @PostMapping(produces = {MediaType.APPLICATION_JSON_VALUE})
     @ResponseBody
-    public EntityModel<Customer> addCustomer(@RequestBody Customer newCustomer) throws CustomerNotFoundException {
+    public EntityModel<Customer> addCustomer(@Valid @RequestBody Customer newCustomer) throws CustomerNotFoundException {
 
         Customer customer = customerService.addCustomer(newCustomer);
         return EntityModel.of(customer,
@@ -45,7 +47,7 @@ public class CustomerController {
     }
 
     @PatchMapping(value = "/{customerId}", produces = {MediaType.APPLICATION_JSON_VALUE})
-    public EntityModel<Customer> updateCustomer(@PathVariable int customerId, @RequestBody Customer newCustomer) throws CustomerNotFoundException {
+    public EntityModel<Customer> updateCustomer(@PathVariable int customerId, @Valid @RequestBody Customer newCustomer) throws CustomerNotFoundException {
 
         Customer customer = customerService.updateCustomer(customerId, newCustomer);
 

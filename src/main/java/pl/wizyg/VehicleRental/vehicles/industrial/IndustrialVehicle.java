@@ -4,8 +4,8 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import pl.wizyg.VehicleRental.vehicles.Vehicle;
 
-import javax.persistence.Column;
-import javax.persistence.Entity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
 
 @EqualsAndHashCode(callSuper = true)
 @Data

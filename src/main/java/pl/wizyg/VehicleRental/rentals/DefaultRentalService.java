@@ -1,8 +1,11 @@
 package pl.wizyg.VehicleRental.rentals;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import pl.wizyg.VehicleRental.customers.Customer;
 import pl.wizyg.VehicleRental.customers.CustomerNotFoundException;
 import pl.wizyg.VehicleRental.customers.CustomerService;
+import pl.wizyg.VehicleRental.vehicles.Vehicle;
 import pl.wizyg.VehicleRental.vehicles.VehicleNotFoundException;
 import pl.wizyg.VehicleRental.vehicles.VehicleService;
 
@@ -35,39 +38,55 @@ public class DefaultRentalService implements RentalService {
     }
 
     @Override
+    @Transactional
     public Rental addRental(RentalDTO rentalDTO) throws CustomerNotFoundException, VehicleNotFoundException, RentalsOverlapException {
+        requireNonNull(rentalDTO.getStartDate(), "startDate");
+        requireNonNull(rentalDTO.getEndDate(), "endDate");
+        requireNonNull(rentalDTO.getCustomerId(), "customerId");
+        requireNonNull(rentalDTO.getVehicleId(), "vehicleId");
+
         Rental rental = new Rental(rentalDTO.getStartDate(),
                 rentalDTO.getEndDate(),
-                rentalDTO.getWithTransport(),
+                Boolean.TRUE.equals(rentalDTO.getWithTransport()),
                 customerService.getCustomer(rentalDTO.getCustomerId()),
                 vehicleService.getVehicle(rentalDTO.getVehicleId()));
 
-        List<Rental> rentals = getOverlappingRentals(rental);
-
-        if (rentals.isEmpty())
-            return rentalRepository.save(rental);
-        else
-            throw new RentalsOverlapException("Rental overlaps with existing one!");
+        validateDates(rental.getStartDate(), rental.getEndDate());
+        ensureNoOverlap(null, rental.getVehicle().getId(), rental.getStartDate(), rental.getEndDate());
+        return rentalRepository.save(rental);
     }
 
     @Override
     public List<Rental> getOverlappingRentals(Rental rental) {
-        return rentalRepository.findAllByVehicle_IdAndStartDateBeforeAndEndDateAfter(rental.getVehicle().getId(),
-                rental.getEndDate(),
-                rental.getStartDate());
+        return findOverlapping(rental.getVehicle().getId(), rental.getStartDate(), rental.getEndDate());
+    }
+
+    private List<Rental> findOverlapping(Integer vehicleId, LocalDate startDate, LocalDate endDate) {
+        return rentalRepository.findAllByVehicle_IdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+                vehicleId, endDate, startDate);
+    }
+
+    /** Rentals are inclusive on both ends, so sharing a single day is an overlap. A rental never overlaps itself. */
+    private void ensureNoOverlap(Integer rentalId, Integer vehicleId, LocalDate startDate, LocalDate endDate) throws RentalsOverlapException {
+        boolean overlaps = findOverlapping(vehicleId, startDate, endDate).stream()
+                .anyMatch(other -> rentalId == null || !rentalId.equals(other.getId()));
+        if (overlaps)
+            throw new RentalsOverlapException("Rental overlaps with existing one!");
+    }
+
+    private static void validateDates(LocalDate startDate, LocalDate endDate) {
+        if (endDate.isBefore(startDate))
+            throw new IllegalArgumentException("End date must not be before start date");
+    }
+
+    private static void requireNonNull(Object value, String field) {
+        if (value == null)
+            throw new IllegalArgumentException(field + " is required");
     }
 
 
     @Override
     public List<Rental> getCustomerRentals(int id, CustomerRentalQuery query) {
-//        if (query.getStartDateBefore() != null)
-//            return getRentalsByCustomerIdAndStartDateBefore(id, query.getStartDateBefore());
-//        if (query.getStartDateAfter() != null)
-//            return getRentalsByCustomerIdAndStartDateAfter(id, query.getStartDateAfter());
-//        if (query.getEndDateBefore() != null)
-//            return getRentalsByCustomerIdAndEndDateBefore(id, query.getEndDateAfter());
-//        if (query.getEndDateAfter() != null)
-//            return getRentalsByCustomerIdAndEndDateAfter(id, query.getEndDateBefore());
         return rentalRepository.findByCustomer_IdAndStartDateAfterAndStartDateBeforeAndEndDateAfterAndEndDateBefore(
                 id,
                 query.getStartDateAfter(),
@@ -113,41 +132,27 @@ public class DefaultRentalService implements RentalService {
     }
 
     @Override
-    public Rental updateRental(int rentalId, RentalDTO rentalDTO) throws CustomerNotFoundException, VehicleNotFoundException, RentalNotFoundException {
+    @Transactional
+    public Rental updateRental(int rentalId, RentalDTO rentalDTO) throws CustomerNotFoundException, VehicleNotFoundException, RentalNotFoundException, RentalsOverlapException {
 
         Rental rental = getRental(rentalId);
 
-        if (rentalDTO.getCustomerId() != null)
-            rental.setCustomer(customerService.getCustomer(rentalDTO.getCustomerId()));
-        if (rentalDTO.getVehicleId() != null)
-            rental.setVehicle(vehicleService.getVehicle(rentalDTO.getVehicleId()));
-        if (rentalDTO.getStartDate() != null)
-            rental.setStartDate(rentalDTO.getStartDate());
-        if (rentalDTO.getEndDate() != null)
-            rental.setEndDate(rentalDTO.getEndDate());
+        Customer customer = rentalDTO.getCustomerId() != null ? customerService.getCustomer(rentalDTO.getCustomerId()) : rental.getCustomer();
+        Vehicle vehicle = rentalDTO.getVehicleId() != null ? vehicleService.getVehicle(rentalDTO.getVehicleId()) : rental.getVehicle();
+        LocalDate startDate = rentalDTO.getStartDate() != null ? rentalDTO.getStartDate() : rental.getStartDate();
+        LocalDate endDate = rentalDTO.getEndDate() != null ? rentalDTO.getEndDate() : rental.getEndDate();
+
+        // validate before touching the managed entity, otherwise the overlap query would auto-flush half-applied changes
+        validateDates(startDate, endDate);
+        ensureNoOverlap(rentalId, vehicle.getId(), startDate, endDate);
+
+        rental.setCustomer(customer);
+        rental.setVehicle(vehicle);
+        rental.setStartDate(startDate);
+        rental.setEndDate(endDate);
         if (rentalDTO.getWithTransport() != null)
             rental.setWithTransport(rentalDTO.getWithTransport());
 
-        return rental;
-    }
-
-
-    private List<Rental> getRentalsByCustomerIdAndStartDateAfter(int customerId, LocalDate startDate) {
-        return rentalRepository.findByCustomer_IdAndStartDateAfter(customerId, startDate);
-    }
-
-
-    private List<Rental> getRentalsByCustomerIdAndEndDateAfter(int customerId, LocalDate endDate) {
-        return rentalRepository.findByCustomer_IdAndEndDateAfter(customerId, endDate);
-    }
-
-
-    private List<Rental> getRentalsByCustomerIdAndStartDateBefore(int customerId, LocalDate startDate) {
-        return rentalRepository.findByCustomer_IdAndStartDateBefore(customerId, startDate);
-    }
-
-
-    private List<Rental> getRentalsByCustomerIdAndEndDateBefore(int customerId, LocalDate endDate) {
-        return rentalRepository.findByCustomer_IdAndEndDateBefore(customerId, endDate);
+        return rentalRepository.save(rental);
     }
 }
